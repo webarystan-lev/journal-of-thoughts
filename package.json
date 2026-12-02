@@ -12,7 +12,8 @@
     "convex:dev": "npx convex dev",
     "convex:deploy": "npx convex deploy",
     "worker:dev": "wrangler dev",
-    "worker:deploy": "wrangler deploy"
+    "worker:deploy": "wrangler deploy",
+    "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
     "@angular/animations": "^22.3.0",
