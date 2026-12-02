@@ -1,4 +1,4 @@
-name = "journal-of-thoughts"
+name = "journal"
 main = "worker/index.ts"
 compatibility_date = "2026-12-01"
 
