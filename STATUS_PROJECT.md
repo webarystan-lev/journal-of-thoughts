@@ -28,6 +28,18 @@
 - Convex-функции публичные — записи доступны по URL deployment без ключа (следующий шаг: `JOURNAL_KEY` или Convex Auth).
 - `environment.ts` → dev-Convex; для prod нужен `npx convex deploy` + смена URL.
 
+## ⏸ ТОЧКА ОСТАНОВА — 02.12.2026 (конец дня)
+
+**Production работает:** https://journal.dessyatykh.workers.dev — журнал развёрнут, Gemini 2.5 Flash проверен в браузере, секреты провайдеров загружены.
+
+### План на следующую сессию (поручение Льва Николаевича)
+
+1. **Вернуться к `journal-buddy-2.0`** (`/home/lev/Проекты/GitHub-dessyatykh@gmail.com/journal-buddy-2.0`, Vercel + Angular) и **подключить его к той же Convex-базе**, что и journal-of-thoughts (`robust-cormorant-42`).
+2. Итог: **два разных журнала на одной базе** — разнесены по ресурсам (Vercel vs Cloudflare Workers) для подстраховки и будут «одеваться» по-разному.
+3. Один журнал → в **PIM** (Personal Information Manager), второй → во что-то ещё — **жду предложений Льва** по второму направлению.
+4. Напоминание: у Льва уже есть **два AI-чата на TanStack** — один на Vercel, один на Netlify — разные фронты, одна БД. Аналогичная модель «разные интерфейсы — одна база».
+5. Отложенные задачи journal-of-thoughts: закрыть Convex (`JOURNAL_KEY`), принять любой из ключей `GEMINI_API_KEYS` как пропуск, Convex prod + `environment.prod.ts`, чистка `citagel-academy`/`.bak`.
+
 ## Следующие действия
 
 1. Прогнать остальные модели в UI.
