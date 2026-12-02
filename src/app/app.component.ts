@@ -42,7 +42,7 @@ import { ColorfulTextComponent } from './colorful-text.component';
       } @else {
         <div class="heading">
           <h1><app-colorful-text text="Thought Journal" /></h1>
-          <p><app-colorful-text text="In the stillness between signal and soul, every thought becomes light." /></p>
+          <p><app-colorful-text text="In the stillness between signal and soul, every thought becomes light. Here, quiet words keep watch over the journey — and memory, faithfully kept, becomes wisdom." /></p>
         </div>
 
         <div class="gemini_api_key">
