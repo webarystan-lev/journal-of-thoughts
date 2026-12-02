@@ -1,0 +1,15 @@
+name = "journal-of-thoughts"
+main = "worker/index.ts"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "./dist/citagel-academy/browser"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+[ai]
+binding = "AI"
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
