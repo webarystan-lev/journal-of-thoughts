@@ -1,39 +1,37 @@
 # STATUS_PROJECT — Journal of Thoughts
 
-**Дата:** 2026-12-02 · **Ветка:** main (коммитов пока нет — всё untracked)
+**Дата:** 2026-12-02 · **Ветка:** main
 
-## Проверено локально
+## Production
+
+- **URL:** https://journal.dessyatykh.workers.dev
+- **Worker:** `journal` (Cloudflare Workers + Static Assets, SPA fallback)
+- **Деплой:** Workers Builds из GitHub (build: `npm run build`, deploy: `npx wrangler deploy`)
+- **Convex:** dev-deployment `robust-cormorant-42` (prod не разворачивали)
+
+## Проверено
 
 | Область | Статус | Детали |
 | --- | --- | --- |
-| Angular build | ✅ | `npm run build` — успешно, только budget-варнинги |
-| Convex schema+functions | ✅ | `convex dev` подключён, dev-deployment `robust-cormorant-42` |
-| Seed данных | ✅ | 24 записи залиты (6 × 4 тома), `entries:list` проверен |
-| Worker bundle | ✅ | `wrangler deploy --dry-run` — 9.58 KiB, bindings AI+ASSETS |
-| Auth flow | ✅ | curl: login(ok/401/429-guard) → cookie → session → ask с cookie → 401 без cookie |
-| Gemini (2.5 flash/lite) | ✅ | ответ через `/api/ai/ask` |
-| Workers AI (Llama-3.3-70b) | ✅ | ответ через `/api/ai/ask` |
-| Gemini grounding (web) | ⚠️ | `gemini-3-flash-preview` вернул 429 quota — transient |
-| Anthropic Claude | ❌ | `credit balance is too low` — нужен баланс на аккаунте |
-| Mistral | ❌ | `billing_no_api_budget_configured` (402) — нужен API-бюджет |
-| UI в браузере | ❌ | Не проверялся end-to-end (ввод пропуска → том → вопрос) |
+| Angular build | ✅ | `npm run build` чисто (budget-варнинги) |
+| Convex | ✅ | схема + функции, 24 seed-записи (6×4 тома) |
+| Auth (прод) | ✅ | login → HMAC-cookie → session → ask; curl проверен |
+| Gemini 2.5 Flash | ✅ | **UI end-to-end проверен в браузере** — ответ на пресет-вопрос по записям получен |
+| Workers AI (Llama-3.3-70b) | ✅ | curl-проверка ранее |
+| Секреты в проде | ✅ | `GEMINI_API_KEYS`, `ANTHROPIC_API_KEYS`, `MISTRAL_API_KEYS` через `wrangler secret put` |
 
-## Не проверено
+## Не проверено / ограничения
 
-- Полный UI-флоу в браузере (ng serve + wrangler dev + ввод ключа).
-- Продакшен-деплой Worker'а и prod-окружение Convex.
-- Workers Builds / Git-интеграция.
-
-## Блокеры
-
-1. Биллинг Anthropic и Mistral — на стороне провайдеров.
-2. Convex-функции публичны (записи читает/пишет любой со знанием URL) — нужна защита до публичного деплоя.
-3. `.dev.vars` строка 7 битая (`VITE_CONVEX_URL` без `=`).
+- Остальные модели в UI (Claude, Mistral, CF-модели, Gemini grounding) — не прогонялись в браузере.
+- Anthropic/Mistral: ключи рабочие в других проектах, но API вернул billing-ошибки — вероятно, в `.dev.vars` лежат ключи без API-бюджета/кредитов или для другого endpoint.
+- Пропуск = **только первый** ключ из `GEMINI_API_KEYS` (3 ключа в списке, сверка с первым).
+- Convex-функции публичные — записи доступны по URL deployment без ключа (следующий шаг: `JOURNAL_KEY` или Convex Auth).
+- `environment.ts` → dev-Convex; для prod нужен `npx convex deploy` + смена URL.
 
 ## Следующие действия
 
-1. Развернуть: `wrangler.toml` готов → `npm run build && npm run worker:deploy` + `npx convex deploy` + `wrangler secret put` для ключей.
-2. Доработать `environment.ts` под prod Convex URL.
-3. Защита Convex (Convex Auth / ключ).
-4. Убрать легаси-имена `citagel-academy`, удалить `.bak`-файлы.
-5. Переименовать/дополнить модели по мере пополнения биллинга провайдеров.
+1. Прогнать остальные модели в UI.
+2. Закрыть Convex (вариант A: `JOURNAL_KEY` в env + проверка в функциях).
+3. Опционально: принимать любой из ключей списка как пропуск.
+4. Convex prod deployment + `environment.prod.ts`.
+5. Убрать легаси `citagel-academy`, `.bak`-файлы.
