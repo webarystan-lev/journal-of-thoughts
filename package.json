@@ -11,7 +11,7 @@
     "test": "ng test",
     "convex:dev": "npx convex dev",
     "convex:deploy": "npx convex deploy",
-    "worker:dev": "wrangler dev",
+    "worker:dev": "set -a; . ./.dev.vars; set +a; wrangler dev",
     "worker:deploy": "wrangler deploy",
     "deploy": "npm run build && wrangler deploy"
   },

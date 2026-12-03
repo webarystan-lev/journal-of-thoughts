@@ -21,6 +21,15 @@ export interface JournalEntry {
   id?: string;
   date: string;
   entry: string;
+  pinned?: boolean;
+}
+
+export interface PinnedQA {
+  id: string;
+  question: string;
+  answer: string;
+  model: string;
+  createdAt: number;
 }
 
 export interface JournalVolume {
@@ -77,6 +86,7 @@ export class JournalEntries {
 
   private readonly client = new ConvexHttpClient(environment.convexUrl);
   private readonly cache = new Map<string, JournalEntry[]>();
+  private readonly pinsCache = new Map<string, PinnedQA[]>();
   readonly loading = signal(false);
 
   async loadEntries(selected_journal: string): Promise<void> {
@@ -88,10 +98,11 @@ export class JournalEntries {
       const docs = await this.client.query(anyApi['entries']['list'], { journalId: selected_journal });
       this.cache.set(
         selected_journal,
-        (docs as { _id: string; date: string; body: string }[]).map((doc) => ({
+        (docs as { _id: string; date: string; body: string; pinned?: boolean }[]).map((doc) => ({
           id: doc._id,
           date: doc.date,
           entry: doc.body,
+          pinned: doc.pinned === true,
         }))
       );
     } catch (error) {
@@ -123,7 +134,69 @@ export class JournalEntries {
     const entries = this.cache.get(selected_journal);
     const index = entries?.findIndex((item) => item.id === id) ?? -1;
     if (entries && index >= 0) {
-      entries[index] = { ...entry, id };
+      entries[index] = { ...entries[index], ...entry, id };
+    }
+  }
+
+  async toggleEntryPin(selected_journal: string, id: string, pinned: boolean): Promise<void> {
+    await this.client.mutation(anyApi['entries']['update'], { id, pinned });
+    const entries = this.cache.get(selected_journal);
+    const index = entries?.findIndex((item) => item.id === id) ?? -1;
+    if (entries && index >= 0) {
+      entries[index] = { ...entries[index], pinned };
+    }
+  }
+
+  async loadPins(selected_journal: string): Promise<void> {
+    if (this.pinsCache.has(selected_journal)) {
+      return;
+    }
+    try {
+      const docs = await this.client.query(anyApi['pins']['list'], { journalId: selected_journal });
+      this.pinsCache.set(
+        selected_journal,
+        (docs as { _id: string; question: string; answer: string; model: string; createdAt: number }[]).map(
+          (doc) => ({
+            id: doc._id,
+            question: doc.question,
+            answer: doc.answer,
+            model: doc.model,
+            createdAt: doc.createdAt,
+          })
+        )
+      );
+    } catch (error) {
+      console.error('Failed to load pins from Convex:', error);
+    }
+  }
+
+  getPins(selected_journal: string): PinnedQA[] {
+    return this.pinsCache.get(selected_journal) ?? [];
+  }
+
+  async pinAnswer(
+    selected_journal: string,
+    qa: { question: string; answer: string; model: string }
+  ): Promise<void> {
+    const id = await this.client.mutation(anyApi['pins']['add'], {
+      journalId: selected_journal,
+      question: qa.question,
+      answer: qa.answer,
+      model: qa.model,
+    });
+    const pins = this.pinsCache.get(selected_journal) ?? [];
+    if (!pins.some((p) => p.question === qa.question && p.answer === qa.answer)) {
+      pins.unshift({ id: String(id), ...qa, createdAt: Date.now() });
+      this.pinsCache.set(selected_journal, pins);
+    }
+  }
+
+  async unpinAnswer(selected_journal: string, id: string): Promise<void> {
+    await this.client.mutation(anyApi['pins']['remove'], { id });
+    const pins = this.pinsCache.get(selected_journal);
+    const index = pins?.findIndex((p) => p.id === id) ?? -1;
+    if (pins && index >= 0) {
+      pins.splice(index, 1);
     }
   }
 

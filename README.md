@@ -49,11 +49,16 @@ npm install
 # Терминал 1 — фронтенд (прокси /api → :8787)
 npm start
 
-# Терминал 2 — Worker API + раздача статики в прод-режиме
+# Терминал 2 — Worker API (сам подгружает .dev.vars)
 npm run worker:dev
+
+# Терминал 3 (опционально, для правок convex/) — синк функций Convex
+npx convex dev
 ```
 
 Открыть http://localhost:4200, ввести личный пропуск (ключ Gemini), выбрать том.
+
+> **Порядок важен:** `ng serve` только проксирует `/api` на `localhost:8787` — реальный API живёт в Worker'е. Если `worker:dev` не запущен, логин падает с `ECONNREFUSED` / `http proxy error` в консоли ng serve. Сначала подними Worker, потом логинься.
 
 Полная инструкция: [DEVELOPMENT.md](DEVELOPMENT.md). Текущее состояние: [STATUS_PROJECT.md](STATUS_PROJECT.md).
 
@@ -63,7 +68,7 @@ npm run worker:dev
 | --- | --- |
 | `npm start` / `npm run dev` | Angular dev-сервер (:4200, прокси `/api` → :8787) |
 | `npm run build` | Продакшен-сборка → `dist/citagel-academy/browser` |
-| `npm run worker:dev` | `wrangler dev` — Worker + assets (:8787) |
+| `npm run worker:dev` | `wrangler dev` — Worker + assets (:8787), сам экспортирует `.dev.vars` |
 | `npm run worker:deploy` | `wrangler deploy` — публикация Worker'а |
 | `npm run convex:dev` | `npx convex dev` — синхронизация функций Convex |
 | `npm run convex:deploy` | `npx convex deploy` — прод-публикация Convex |

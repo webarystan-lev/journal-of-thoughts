@@ -33,16 +33,25 @@ CONVEX_URL=...                   # справочно; фронт берёт URL
 
 ## Запуск (локальная разработка)
 
-Два процесса:
+Нужны **два процесса** — фронтенд и API живут на разных портах:
 
 ```bash
-npm start            # Angular → http://localhost:4200 (прокси /api → :8787)
-npm run worker:dev   # wrangler dev → http://localhost:8787
+npm start            # терминал 1: Angular → http://localhost:4200
+npm run worker:dev   # терминал 2: wrangler dev → http://localhost:8787
+npx convex dev       # терминал 3 (опционально): синк функций Convex при правках convex/
 ```
 
-`wrangler dev` читает `.dev.vars` автоматически. AI binding — remote: для него в окружении процесса wrangler нужен `CLOUDFLARE_API_TOKEN` (можно сделать `set -a; . ./.dev.vars; set +a; npx wrangler dev`, но строка `VITE_CONVEX_URL` в `.dev.vars` сейчас битая — поправить на `VITE_CONVEX_URL=...` или удалить).
+### Почему два процесса
 
-Либо один процесс: `npm run build && npm run worker:dev` — Worker отдаст и статику, и API на :8787.
+`ng serve` — это только статика + dev-proxy. В `angular.json` настроен `proxy.conf.json`: все запросы `/api/*` с :4200 пересылаются на `http://localhost:8787`, где их обслуживает Worker (`worker/index.ts`: `/api/auth/*`, `/api/ai/ask`). Если Worker не запущен, прокси получает `ECONNREFUSED` и в консоли ng serve сыплются `http proxy error` — внешний вид «не могу войти», хотя фронт работает.
+
+Проверка, что API жив: `curl http://localhost:8787/api/health` → `{"ok":true}`.
+
+### Почему `worker:dev` сам экспортирует `.dev.vars`
+
+`wrangler dev` читает `.dev.vars` для bindings, но **не экспортирует их в `process.env`**. А remote AI binding (`env.AI` в `wrangler.toml`) поднимает отдельную прокси-сессию к Cloudflare, которой нужен `CLOUDFLARE_API_TOKEN` именно в окружении процесса — иначе wrangler падает с `Failed to start the remote proxy session`. Поэтому скрипт `worker:dev` начинается с `set -a; . ./.dev.vars; set +a`, что экспортирует все переменные из файла перед запуском wrangler (значения в `.dev.vars` без пробелов/кавычек — формат подходит для source).
+
+Либо один процесс вместо двух: `npm run build && npm run worker:dev` — Worker отдаст и статику, и API на :8787 (тогда фронт открывать на :8787, а не :4200).
 
 ## Проверки
 
@@ -85,8 +94,10 @@ proxy.conf.json    # /api → :8787 для ng serve
 
 ## Convex
 
-- Таблица `entries`: `journalId` (`short|long|ai|school-of-christ`), `date` (string), `body` (Markdown), `createdAt`, `updatedAt`; индекс `by_journal`.
+- Таблица `entries`: `journalId` (`short|long|ai|school-of-christ`), `date` (string), `body` (Markdown), `createdAt`, `updatedAt`; индексы `by_journal`, `by_created`.
 - Сид: `node scripts/export-seed.mjs > /tmp/seed.json && npx convex run entries:seed "$(cat /tmp/seed.json)"` — уже выполнено (24 записи).
+- Ретенция 90 дней: cron `prune-old-entries` (`convex/crons.ts`, ежедневно 03:00 UTC) удаляет записи с `createdAt` старше 90 дней через `entries:prune` (батчи по 200, self-scheduling). **Pinned-записи (`pinned: true`) не удаляются.** Разовый запуск: `npx convex run entries:prune`. Архивы не ведутся — долгосрочное хранение в PIM (citadel-oracle).
+- Таблица `pins` — закреплённые Q&A (вопрос/ответ/модель, per journal): `pins:list/add/remove`. Живёт в Convex постоянно, в отличие от session-истории.
 - Внимание: функции публичные — любой со знанием URL deployment может читать/писать. Защита — следующий шаг (Convex Auth или ключ в аргументах).
 
 ## Деплой
@@ -101,7 +112,6 @@ Workers Builds (Git-кнопка в README) — альтернативный CI-
 
 ## Известные проблемы / TODO
 
-- `.dev.vars`: строка `VITE_CONVEX_URL...` без `=` — исправить.
 - Convex-функции без авторизации (см. выше).
 - Anthropic/Mistral ключи вернули billing-ошибки (402/credit balance) — провайдеры не работают до пополнения.
 - Имена `citagel-academy` в `angular.json`/outputPath — легаси, можно переименовать в `journal-of-thoughts` (поправить `outputPath` и `wrangler.toml` assets dir).

@@ -14,7 +14,7 @@
 
 import { Component, inject, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
 import { EntryComponent } from './entry.component';
-import { JournalEntries, JournalEntry } from './journal-entries';
+import { JournalEntries, JournalEntry, PinnedQA } from './journal-entries';
 import { FormsModule } from '@angular/forms';
 import { JOURNAL_MODELS, PROVIDER_LABELS, PROVIDER_ORDER, findJournalModel, type JournalModel, type ProviderId } from '../shared/models';
 import { ColorfulTextComponent } from './colorful-text.component';
@@ -85,11 +85,24 @@ interface ChatRecord {
     </div>
 
     <div class="answer_box" [hidden]="answer.length == 0">
-        <h1 [hidden]="!valid_answer"><app-colorful-text text="Reflection:" /></h1>
+        <h1 [hidden]="!valid_answer"><app-colorful-text text="Reflection:" /> <button type="button" class="pin_inline" title="Pin this answer" (click)="pinCurrentAnswer()">📌</button></h1>
         @for(answerLine of answer.split("\n");track answerLine) {
             <div>{{answerLine}}</div>
         }
     </div>
+
+    @if (pins.length > 0) {
+        <div class="pinned_box">
+            <div class="history_heading">📌 Pinned</div>
+            @for (pin of pins; track pin.id) {
+                <div class="history_item">
+                    <div class="history_question">{{ pin.question }}</div>
+                    <div class="history_meta">{{ pin.model }} · {{ formatPinDate(pin) }} <button type="button" class="unpin_btn" title="Unpin" (click)="unpin(pin)">Unpin</button></div>
+                    <div class="history_answer markdown_body" [innerHTML]="pin.answer | markdown"></div>
+                </div>
+            }
+        </div>
+    }
 
     <h1 class="journal_entries_header"><app-colorful-text [text]="entriesHeaderText" /></h1>
     @if (journalEntries.loading()) {
@@ -114,10 +127,11 @@ interface ChatRecord {
     </div>
 
     @for(entry of journalEntries.getEntries(this.selected_journal);track $index) {
-        <div class="entry_wrap">
+        <div class="entry_wrap" [class.entry_wrap_pinned]="entry.pinned">
             <app-entry [entry]="entry" />
             @if (entry.id) {
                 <div class="entry_actions">
+                    <button type="button" class="entry_action" [class.entry_action_pinned]="entry.pinned" [title]="entry.pinned ? 'Unpin entry' : 'Pin entry'" (click)="togglePin(entry)">📌</button>
                     <button type="button" class="entry_action" title="Edit" (click)="startEdit(entry)">✎</button>
                     <button type="button" class="entry_action entry_action_delete" title="Delete" (click)="deleteEntry(entry)">✕</button>
                 </div>
@@ -131,7 +145,7 @@ interface ChatRecord {
             @for (record of history; track $index) {
                 <div class="history_item">
                     <div class="history_question">{{ record.question }}</div>
-                    <div class="history_meta">{{ record.model }} · {{ record.time }}</div>
+                    <div class="history_meta">{{ record.model }} · {{ record.time }} <button type="button" class="pin_inline" [class.pin_inline_active]="isRecordPinned(record)" [title]="isRecordPinned(record) ? 'Unpin this Q&A' : 'Pin this Q&A'" (click)="toggleHistoryPin(record)">📌</button></div>
                     <div class="history_answer markdown_body" [innerHTML]="record.answer | markdown"></div>
                 </div>
             }
@@ -346,10 +360,12 @@ export class JournalComponent implements OnInit, OnChanges {
     draftText = '';
     editingId = '';
     history: ChatRecord[] = [];
+    pins: PinnedQA[] = [];
 
     ngOnInit() {
         this.loadSessionHistory();
         void this.journalEntries.loadEntries(this.selected_journal);
+        void this.refreshPins();
     }
 
     ngOnChanges(changes: SimpleChanges) {
@@ -357,6 +373,75 @@ export class JournalComponent implements OnInit, OnChanges {
             this.cancelEdit();
             this.loadSessionHistory();
             void this.journalEntries.loadEntries(this.selected_journal);
+            void this.refreshPins();
+        }
+    }
+
+    private async refreshPins() {
+        await this.journalEntries.loadPins(this.selected_journal);
+        this.pins = this.journalEntries.getPins(this.selected_journal);
+    }
+
+    formatPinDate(pin: PinnedQA): string {
+        return new Date(pin.createdAt).toLocaleString();
+    }
+
+    async togglePin(entry: JournalEntry) {
+        if (!entry.id) {
+            return;
+        }
+        try {
+            await this.journalEntries.toggleEntryPin(this.selected_journal, entry.id, !entry.pinned);
+        } catch {
+            this.error_message = 'Failed to pin entry. Try again.';
+        }
+    }
+
+    async pinHistoryRecord(record: ChatRecord) {
+        try {
+            await this.journalEntries.pinAnswer(this.selected_journal, {
+                question: record.question,
+                answer: record.answer,
+                model: record.model,
+            });
+            await this.refreshPins();
+        } catch {
+            this.error_message = 'Failed to pin answer. Try again.';
+        }
+    }
+
+    async pinCurrentAnswer() {
+        if (!this.answer) {
+            return;
+        }
+        const record: ChatRecord = {
+            question: this.question,
+            answer: this.answer,
+            model: this.selected_model,
+            time: '',
+        };
+        await this.toggleHistoryPin(record);
+    }
+
+    isRecordPinned(record: ChatRecord): boolean {
+        return this.pins.some((p) => p.question === record.question && p.answer === record.answer);
+    }
+
+    async toggleHistoryPin(record: ChatRecord) {
+        const existing = this.pins.find((p) => p.question === record.question && p.answer === record.answer);
+        if (existing) {
+            await this.unpin(existing);
+            return;
+        }
+        await this.pinHistoryRecord(record);
+    }
+
+    async unpin(pin: PinnedQA) {
+        try {
+            await this.journalEntries.unpinAnswer(this.selected_journal, pin.id);
+            this.pins = this.pins.filter((p) => p.id !== pin.id);
+        } catch {
+            this.error_message = 'Failed to unpin. Try again.';
         }
     }
 

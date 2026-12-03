@@ -15,5 +15,13 @@ export default defineSchema({
     body: v.string(),
     createdAt: v.number(),
     updatedAt: v.number(),
+    pinned: v.optional(v.boolean()),
+  }).index('by_journal', ['journalId']).index('by_created', ['createdAt']),
+  pins: defineTable({
+    journalId: journalIdValidator,
+    question: v.string(),
+    answer: v.string(),
+    model: v.string(),
+    createdAt: v.number(),
   }).index('by_journal', ['journalId']),
 });

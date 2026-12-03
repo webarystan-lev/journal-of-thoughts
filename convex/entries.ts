@@ -1,6 +1,10 @@
-import { mutation, query } from './_generated/server';
+import { internalMutation, mutation, query } from './_generated/server';
 import { v } from 'convex/values';
+import { internal } from './_generated/api';
 import { journalIdValidator } from './schema';
+
+const RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
+const PRUNE_BATCH = 200;
 
 const entryValidator = v.object({
   journalId: journalIdValidator,
@@ -30,12 +34,19 @@ export const add = mutation({
 export const update = mutation({
   args: {
     id: v.id('entries'),
-    date: v.string(),
-    body: v.string(),
+    date: v.optional(v.string()),
+    body: v.optional(v.string()),
+    pinned: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     const { id, ...fields } = args;
-    await ctx.db.patch(id, { ...fields, updatedAt: Date.now() });
+    const patch: { date?: string; body?: string; pinned?: boolean; updatedAt: number } = {
+      updatedAt: Date.now(),
+    };
+    if (fields.date !== undefined) patch.date = fields.date;
+    if (fields.body !== undefined) patch.body = fields.body;
+    if (fields.pinned !== undefined) patch.pinned = fields.pinned;
+    await ctx.db.patch(id, patch);
   },
 });
 
@@ -57,5 +68,26 @@ export const seed = mutation({
       inserted += 1;
     }
     return inserted;
+  },
+});
+
+// Ретенция: записи старше 90 дней удаляются. Вызывается cron'ом раз в сутки
+// и может быть запущена вручную для разовой чистки.
+export const prune = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const cutoff = Date.now() - RETENTION_MS;
+    const stale = await ctx.db
+      .query('entries')
+      .withIndex('by_created', (q) => q.lt('createdAt', cutoff))
+      .filter((q) => q.neq(q.field('pinned'), true))
+      .take(PRUNE_BATCH);
+    for (const doc of stale) {
+      await ctx.db.delete(doc._id);
+    }
+    if (stale.length === PRUNE_BATCH) {
+      await ctx.scheduler.runAfter(0, internal.entries.prune, {});
+    }
+    return stale.length;
   },
 });

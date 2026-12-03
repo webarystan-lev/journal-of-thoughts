@@ -260,6 +260,62 @@ limitations under the License. */
     color: #cbd5e1;
 }
 
+.pinned_box {
+    margin: 20px;
+    padding: 16px 18px;
+    border: 1px solid #713f12;
+    border-radius: 12px;
+    background: #0f172a;
+}
+
+.pin_inline {
+    background: none;
+    border: 0;
+    color: #64748b;
+    cursor: pointer;
+    font-size: 13px;
+    padding: 0 4px;
+    vertical-align: middle;
+}
+
+.pin_inline:hover {
+    color: #facc15;
+}
+
+.pin_inline.unpin:hover {
+    color: #f43f5e;
+}
+
+.pin_inline_active {
+    color: #facc15;
+}
+
+.unpin_btn {
+    background: none;
+    border: 1px solid #713f12;
+    border-radius: 10px;
+    color: #facc15;
+    cursor: pointer;
+    font-size: 11px;
+    padding: 1px 8px;
+    margin-left: 6px;
+}
+
+.unpin_btn:hover {
+    background: #713f12;
+    color: #fef08a;
+}
+
+.entry_wrap_pinned {
+    border-left: 3px solid #facc15;
+    padding-left: 10px;
+}
+
+.entry_action_pinned {
+    color: #facc15;
+    border-color: #facc15;
+}
+
 .web_toggle {
     display: flex;
     align-items: center;

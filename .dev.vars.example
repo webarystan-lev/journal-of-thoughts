@@ -1,13 +1,9 @@
-# Cloudflare Workers AI
-AI=true
-
-# Telegram Bot
-TELEGRAM_TOKEN=your_telegram_bot_token_here
-
-# Google AI API
-GOOGLE_AI_API_KEY=your_google_ai_api_key_here
-# OR
-GOOGLE_API_KEY=your_google_ai_api_key_here
-
-# Ollama (optional)
-OLLAMA_ENDPOINT=https://ollama.com
+ANTHROPIC_API_KEYS=You Key
+GEMINI_API_KEYS=You Key
+GOOGLE_API_KEY=You Key
+MISTRAL_API_KEYS=You Key
+CLOUDFLARE_ACCOUNT_ID=d236134971b30a4db3c418481c4d7eaa
+CLOUDFLARE_API_TOKEN=You Key
+CLOUDFLARE_GATEWAY_ID=ai
+VITE_CONVEX_URL=https://robust-cormorant-42.eu-west-1.convex.cloud
+CONVEX_URL=https://robust-cormorant-42.eu-west-1.convex.cloud

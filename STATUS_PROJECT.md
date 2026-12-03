@@ -1,6 +1,6 @@
 # STATUS_PROJECT — Journal of Thoughts
 
-**Дата:** 2026-12-02 · **Ветка:** main
+**Дата:** 2026-12-03 · **Ветка:** main
 
 ## Production
 
@@ -27,6 +27,25 @@
 - Пропуск = **только первый** ключ из `GEMINI_API_KEYS` (3 ключа в списке, сверка с первым).
 - Convex-функции публичные — записи доступны по URL deployment без ключа (следующий шаг: `JOURNAL_KEY` или Convex Auth).
 - `environment.ts` → dev-Convex; для prod нужен `npx convex deploy` + смена URL.
+
+## ⏸ ТОЧКА ОСТАНОВА — 03.12.2026 (после рестарта)
+
+**Незакоммиченные изменения в рабочем дереве** (коммит после повторного теста Льва):
+
+- `package.json` — `worker:dev` теперь сам экспортирует `.dev.vars` (`set -a; . ./.dev.vars; set +a`) — фикс «Failed to start the remote proxy session».
+- `README.md`, `DEVELOPMENT.md` — порядок запуска (2 процесса), причина ECONNREFUSED, ретенция, pins.
+- `convex/schema.ts` — `entries.pinned` (optional) + таблица `pins` + индекс `by_created`.
+- `convex/entries.ts` — `update` с опциональными полями, `prune` (ретенция 90 дней, pinned исключены).
+- `convex/crons.ts` — daily cron `prune-old-entries` 03:00 UTC.
+- `convex/pins.ts` — list/add/remove закреплённых Q&A.
+- `src/app/journal-entries.ts` — `pinned`, `PinnedQA`, pinsCache, toggleEntryPin/pinAnswer/unpinAnswer.
+- `src/app/journal.component.ts` + `src/styles.css` — pin-кнопки (записи, Q&A, текущий ответ), секция «📌 Pinned», Unpin, toggle-подсветка в Session Q&A.
+
+**Уже запушено в Convex dev** (`robust-cormorant-42`): схема, индексы, все функции — `npx convex dev --once` выполнен. `npm run build` ✅, `npx tsc --noEmit` ✅.
+
+**Проверено вручную:** login через curl → 200 + cookie; `pins:list` → данные; в БД 1 pin (long), 2 pinned-записи (long). Rate limit логина 5/15мин — после рестарта wrangler счётчик чистый.
+
+**После рестарта Льва:** финальный тест pin/unpin в браузере → коммит (Devin) → push (Лев).
 
 ## ⏸ ТОЧКА ОСТАНОВА — 02.12.2026 (конец дня)
 
